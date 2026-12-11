@@ -1,0 +1,5 @@
+test/**
+dist/**
+.gitignore
+tools/**
+**/__pycache__/**

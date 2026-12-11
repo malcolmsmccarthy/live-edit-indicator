@@ -1,0 +1,100 @@
+{
+  "name": "live-edit-indicator",
+  "displayName": "Live edit indicator",
+  "description": "Shows which file Claude is typing right now, which are started, and which are done and waiting for your OK: icons in the Explorer, a spinning status bar item and highlighted lines in the open file. Types Claude's changes into the editor that shows the file, at a speed you choose.",
+  "version": "0.9.0",
+  "publisher": "homelab",
+  "license": "MIT",
+  "private": true,
+  "engines": { "vscode": "^1.90.0" },
+  "extensionKind": ["workspace"],
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "extensionDependencies": ["vscode.git"],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "liveEdit.openTyping", "title": "Live edit indicator: Open the file being typed" },
+      { "command": "liveEdit.approve", "title": "✅ Approve ALL changes…" },
+      { "command": "liveEdit.requestChange", "title": "📝 Ask Claude to change this…" },
+      { "command": "liveEdit.discard", "title": "↩️ Discard Claude's change" },
+      { "command": "liveEdit.showChanges", "title": "🔍 Show what changed" },
+      { "command": "liveEdit.approveBlocks", "title": "✅ Approve this block" },
+      { "command": "liveEdit.askAboutBlocks", "title": "📝 Ask Claude about this block…" },
+      { "command": "liveEdit.discardBlocks", "title": "↩️ Discard this block" },
+      { "command": "liveEdit.approveSelection", "title": "✅ Approve the selected lines…" },
+      { "command": "liveEdit.askAboutSelection", "title": "📝 Ask Claude about the selected lines…" },
+      { "command": "liveEdit.discardSelection", "title": "↩️ Discard the selected changes" },
+      { "command": "liveEdit.showSpeedGauge", "title": "Claude's typing speed", "category": "Live edit indicator", "icon": "$(dashboard)" }
+    ],
+    "menus": {
+      "explorer/context": [
+        { "command": "liveEdit.approve", "when": "resourcePath in liveEdit.waitingPaths", "group": "0_liveEdit@1" },
+        { "command": "liveEdit.requestChange", "when": "resourcePath in liveEdit.changedPaths", "group": "0_liveEdit@2" },
+        { "command": "liveEdit.discard", "when": "resourcePath in liveEdit.waitingPaths", "group": "0_liveEdit@3" },
+        { "command": "liveEdit.showChanges", "when": "resourcePath in liveEdit.changedFiles", "group": "0_liveEdit@4" }
+      ],
+      "editor/title": [
+        { "command": "liveEdit.showSpeedGauge", "when": "resourceScheme == file", "group": "navigation@-2" }
+      ],
+      "editor/title/context": [
+        { "command": "liveEdit.approve", "when": "resourcePath in liveEdit.waitingPaths", "group": "0_liveEdit@1" },
+        { "command": "liveEdit.requestChange", "when": "resourcePath in liveEdit.changedPaths", "group": "0_liveEdit@2" },
+        { "command": "liveEdit.discard", "when": "resourcePath in liveEdit.waitingPaths", "group": "0_liveEdit@3" },
+        { "command": "liveEdit.showChanges", "when": "resourcePath in liveEdit.changedFiles", "group": "0_liveEdit@4" }
+      ],
+      "editor/context": [
+        { "command": "liveEdit.approveSelection", "when": "liveEdit.editorHasWaitingLines", "group": "0_liveEdit@1" },
+        { "command": "liveEdit.askAboutSelection", "when": "resourceScheme == file", "group": "0_liveEdit@2" },
+        { "command": "liveEdit.discardSelection", "when": "liveEdit.editorHasWaitingLines", "group": "0_liveEdit@3" }
+      ],
+      "commandPalette": [
+        { "command": "liveEdit.approve", "when": "false" },
+        { "command": "liveEdit.requestChange", "when": "false" },
+        { "command": "liveEdit.discard", "when": "false" },
+        { "command": "liveEdit.showChanges", "when": "false" },
+        { "command": "liveEdit.approveBlocks", "when": "false" },
+        { "command": "liveEdit.askAboutBlocks", "when": "false" },
+        { "command": "liveEdit.discardBlocks", "when": "false" },
+        { "command": "liveEdit.approveSelection", "when": "false" },
+        { "command": "liveEdit.askAboutSelection", "when": "false" },
+        { "command": "liveEdit.discardSelection", "when": "false" }
+      ]
+    },
+    "viewsContainers": {
+      "panel": [
+        { "id": "liveEditSpeed", "title": "Claude's typing speed", "icon": "$(dashboard)" }
+      ]
+    },
+    "views": {
+      "liveEditSpeed": [
+        { "type": "webview", "id": "liveEdit.speedGauge", "name": "Typing speed" }
+      ]
+    },
+
+    "configuration": {
+      "title": "Live edit indicator",
+      "properties": {
+        "liveEdit.typingSeconds": { "type": "number", "default": 4, "minimum": 1, "maximum": 30, "description": "A file counts as being typed for this many seconds after its last write." },
+        "liveEdit.blink": { "type": "boolean", "default": true, "description": "Blink the typing icon in the Explorer." },
+        "liveEdit.follow": { "type": "boolean", "default": true, "description": "Scroll an open file to the lines being typed when they are off screen." },
+        "liveEdit.reviewTint": { "type": "boolean", "default": true, "description": "In a file waiting for your OK (👀), tint the lines that differ from its last approved version, and draw BEGIN and END lines with buttons around each changed block." },
+        "liveEdit.inboxPath": { "type": "string", "default": "/srv/work/.claude-review-inbox.jsonl", "description": "Where notes for Claude from \"Ask Claude to change this\" are saved." },
+        "liveEdit.approverName": { "type": "string", "default": "", "description": "Your git name. Commits made from the menu name you as committer, and as author of anything Claude did not write." },
+        "liveEdit.approverEmail": { "type": "string", "default": "", "description": "Your git email, used with liveEdit.approverName." },
+        "liveEdit.writesPath": { "type": "string", "default": "/srv/work/.claude-writes.jsonl", "description": "The typing helper's record of the files Claude wrote, used to name Claude as author." },
+        "liveEdit.typeInEditor": { "type": "boolean", "default": true, "description": "Type Claude's changes to a file shown in an editor into that editor, one character at a time, then save it. When this is off, or no editor shows the file, the typing helper types on disk." },
+        "liveEdit.typingSpeed": { "type": "number", "default": 40, "minimum": 0, "maximum": 200, "description": "How fast Claude's changes are typed into the editor, in characters a second, from 1 to 200; 0 means instant. The speedometer at the top right of the editor opens the dial that sets it." },
+        "liveEdit.typingQueuePath": { "type": "string", "default": "/srv/work/.claude-typing", "description": "The folder where the typing helper leaves Claude's changes for VS Code to type." }
+      }
+    },
+    "colors": [
+      { "id": "liveEdit.typingForeground", "description": "File being typed right now.", "defaults": { "dark": "#ff9f1c", "light": "#b35c00", "highContrast": "#ff9f1c", "highContrastLight": "#b35c00" } },
+      { "id": "liveEdit.progressForeground", "description": "File started, not being typed this second.", "defaults": { "dark": "#ff9f1c", "light": "#b35c00", "highContrast": "#ff9f1c", "highContrastLight": "#b35c00" } },
+      { "id": "liveEdit.reviewForeground", "description": "File done, waiting for your OK.", "defaults": { "dark": "#4fa3ff", "light": "#005fb8", "highContrast": "#4fa3ff", "highContrastLight": "#005fb8" } },
+      { "id": "liveEdit.deletedForeground", "description": "File deleted, waiting for your OK.", "defaults": { "dark": "#ff5c5c", "light": "#c4161c", "highContrast": "#ff5c5c", "highContrastLight": "#c4161c" } },
+      { "id": "liveEdit.typingLineBackground", "description": "Background of the lines being typed.", "defaults": { "dark": "#ff9f1c2e", "light": "#ff9f1c2e", "highContrast": "#ff9f1c40", "highContrastLight": "#ff9f1c40" } },
+      { "id": "liveEdit.reviewLineBackground", "description": "Background of the lines in a file waiting for your OK that differ from its last approved version.", "defaults": { "dark": "#4fa3ff2e", "light": "#4fa3ff2e", "highContrast": "#4fa3ff40", "highContrastLight": "#4fa3ff40" } }
+    ]
+  }
+}

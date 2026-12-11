@@ -1,0 +1,275 @@
+/*
+ * The look of the typing-speed dial's page in VS Code's bottom panel (0.9.0). Every colour is one
+ * of VS Code's theme colours, which VS Code hands every extension page as CSS variables, so the
+ * dial follows the operator's theme:
+ * https://code.visualstudio.com/api/extension-guides/webview#theming-webview-content
+ * Written to the Google HTML/CSS Style Guide (declarations in alphabetical order). speed-gauge.js
+ * builds the page. The dial's centre, (160, 155) in its SVG units, is also used in section 2.
+ *
+ * SIZES
+ * The drawing is 320 by 170 units, so it is 170 / 320 as high as it is wide. Its width is the
+ * smallest of: the room across, 440 px, and what the panel's height leaves once the number, the
+ * buttons and the hint have their room. Those amounts (section 2) were measured on 2026-10-14 by
+ * rendering this page in Microsoft Edge, which is built on Chromium as VS Code is, at several
+ * panel sizes. The first version subtracted a fixed amount instead, and its dial shrank to
+ * nothing in a short panel.
+ *
+ * Change log (newest last)
+ * 0.9.0  2026-10-14 16:24 CDT (21:24 UTC)  First version (his ask).
+ */
+
+/* ---- 1. The page ---- */
+
+body {
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  margin: 0;
+  padding: 6px 12px 8px;
+}
+
+.gauge {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  justify-content: center;
+}
+
+.dial-box,
+.side {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+}
+
+.side {
+  gap: 6px;
+}
+
+/* ---- 2. The dial ---- */
+
+/*
+ * With the buttons and the hint under the dial, the dial leaves 124 px of the panel's height to
+ * the rest, room for a hint of two lines (measured; see SIZES in the header). Below 120 px across
+ * the drawing no longer reads, so a smaller panel scrolls instead.
+ */
+.dial {
+  aspect-ratio: 320 / 170;
+  cursor: grab;
+  display: block;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+  width: max(120px, min(100vw - 24px, 440px, (100vh - 124px) * 320 / 170));
+}
+
+.dial:focus {
+  outline: none;
+}
+
+.dial:focus-visible {
+  border-radius: 6px;
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+.dragging .dial {
+  cursor: grabbing;
+}
+
+.instant-speed .dial {
+  opacity: 0.45;
+}
+
+.band,
+.fill {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 14;
+}
+
+.band {
+  stroke: color-mix(in srgb, var(--vscode-foreground) 14%, transparent);
+}
+
+.fill {
+  stroke: url(#dial-colours);
+}
+
+.stop-slow {
+  stop-color: var(--vscode-charts-blue);
+}
+
+.stop-middle {
+  stop-color: var(--vscode-charts-green);
+}
+
+.stop-fast {
+  stop-color: var(--vscode-charts-orange);
+}
+
+.tick {
+  stroke: var(--vscode-descriptionForeground);
+  stroke-width: 1;
+}
+
+.tick.major {
+  stroke: var(--vscode-foreground);
+  stroke-width: 1.5;
+}
+
+.label {
+  dominant-baseline: central;
+  fill: var(--vscode-descriptionForeground);
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+.default-mark {
+  fill: var(--vscode-descriptionForeground);
+}
+
+/* The needle turns about the dial's centre, (160, 155) in the dial's units. */
+.needle {
+  fill: var(--vscode-foreground);
+  transform-box: view-box;
+  transform-origin: 160px 155px;
+}
+
+.animated .needle {
+  transition: transform 160ms ease-out;
+}
+
+.animated .fill {
+  transition: stroke-dashoffset 160ms ease-out;
+}
+
+.dragging .needle,
+.dragging .fill {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animated .needle,
+  .animated .fill {
+    transition: none;
+  }
+}
+
+/* ---- 3. The number, under the needle's pivot ---- */
+
+/* Under the drawing, where the needle never reaches (DIAL in speed-gauge.js says why). */
+.readout {
+  margin-top: 2px;
+  text-align: center;
+}
+
+.speed-box {
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: var(--vscode-input-foreground);
+  font-family: inherit;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  padding: 0 4px;
+  text-align: center;
+  width: 4.2em;
+}
+
+.speed-box:focus {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+.unit {
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+/* ---- 4. The buttons and the hint ---- */
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+button {
+  background: var(--vscode-button-secondaryBackground);
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 4px;
+  color: var(--vscode-button-secondaryForeground);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+  min-width: 44px;
+  padding: 3px 10px;
+}
+
+button:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+.instant-button[aria-pressed='true'] {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.hint {
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+  margin: 0;
+  text-align: center;
+}
+
+/* ---- 5. Other panel shapes ---- */
+
+/*
+ * A short panel, or one too narrow for a hint of two lines: the hint gives its room to the dial,
+ * which then leaves 91 px (measured). Hovering over the dial still shows the same help.
+ */
+@media (max-height: 230px), (max-width: 440px) {
+  .hint {
+    display: none;
+  }
+
+  .dial {
+    width: max(120px, min(100vw - 24px, 440px, (100vh - 91px) * 320 / 170));
+  }
+}
+
+/*
+ * A wide, short panel, the bottom panel's usual shape: the buttons and the hint go to the right of
+ * the dial, so that the dial can use the panel's height. It then leaves 62 px of the height and
+ * 354 px of the width to the rest (measured). Narrower than 600 px, or less than 5:2 wide, the
+ * layout above gives the larger dial (measured at 28 panel sizes).
+ */
+@media (min-width: 600px) and (min-aspect-ratio: 5/2) and (max-height: 340px) {
+  .gauge {
+    flex-direction: row;
+    gap: 24px;
+    min-height: calc(100vh - 14px);
+  }
+
+  .side {
+    max-width: 300px;
+  }
+
+  .hint {
+    display: block;
+  }
+
+  .dial {
+    width: max(120px, min(100vw - 354px, 440px, (100vh - 62px) * 320 / 170));
+  }
+}
