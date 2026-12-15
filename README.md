@@ -119,6 +119,19 @@ folder whose files git has marked, which would hide these icons.
 - The bottom bar says the same thing in words: "Claude is typing: <file>" while it spins, otherwise how many files are
   started and how many are waiting.
 
+## Approving from a phone
+
+`tools/approve_page.py` puts the same decisions on a phone. It is a small web server on the machine that holds the
+projects, listening only on 127.0.0.1; Tailscale Serve publishes it to your tailnet
+(`tailscale serve --bg --https=8820 http://127.0.0.1:8820`), and it serves only the one Tailscale login it was started
+for (it reads the `Tailscale-User-Login` header that Tailscale's proxy adds and refuses every other request). It lists
+each project with changes waiting for your OK and shows each waiting file's change as a diff coloured line by line.
+For each file it offers the menu's three decisions: ✅ Approve, ↩️ Discard (kept in git's stash) and 📝 Ask Claude (a
+note to the inbox). Each asks for confirmation first, and Approve makes the same commits as the menu, marked
+"(from the phone)". Approving single blocks of a file is the editor's alone (see "Some blocks of a file").
+
+    APPROVE_PAGE_ROOT=/srv/work APPROVE_PAGE_LOGIN=you@example.com python3 tools/approve_page.py 8820
+
 ## How it was made
 
 Claude (Anthropic's coding agent, through Claude Code and the Claude Science app) wrote all of the code: every commit
@@ -128,10 +141,11 @@ as committer), and the review and approval of each change. It is the tool I use 
 
 ## This public copy
 
-This repository is a cleaned copy of a private one, without its history. Left out: `tools/approve_page.py`, a phone
-approval page tied to my own network. Changed: server and account names in comments, and the default paths, now under
-`/srv/work` (set `liveEdit.inboxPath`, `liveEdit.writesPath` and `liveEdit.typingQueuePath`, and `livetype.py`'s
-flags, to your own). Nothing else differs, and the five test files pass on both copies.
+This repository is a cleaned copy of a private one, without its history. Changed: server and account names in
+comments, and the default paths, now under `/srv/work` (set `liveEdit.inboxPath`, `liveEdit.writesPath` and
+`liveEdit.typingQueuePath`, and `livetype.py`'s flags, to your own). Nothing else differs, and the five test files pass
+on both copies. `tools/approve_page.py` was added in a second commit with the same changes: its machine and tailnet
+address became placeholders, its default paths moved under `/srv/work`, and two app names left a comment.
 
 ## License
 
